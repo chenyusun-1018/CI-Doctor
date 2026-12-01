@@ -1,0 +1,5 @@
+# V0，开发样例的预算和执行配置 这个是一个Profile的配置中心，他的运行环境不同，就是你设置的参数不同可以自行选择[profiles.demo/profiles.fastapi/profiles.xxxxx .. ]
+[profiles.demo]
+image = "ci-doctor-runner:demo"
+network = "none"
+allow_external_model = false
