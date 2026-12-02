@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-已验收 Implementation §3「第一步 · 初始化项目与 CLI」。下一步是 §4.1「做最小样例和授权快照」，先交付最小 `missing_definition` 样例和样例仓库生成脚本。本次建立协作与进度文档，业务代码基线为 `370f57e`。
+Implementation §3「第一步 · 初始化项目与 CLI」已验收。§4.1 的 `missing_definition` 最小样例与仓库生成脚本已验收，授权快照待实现。
 
 ## §3 初始化项目与 CLI · 已验收
 
@@ -25,7 +25,7 @@
 
 ### 实际验收
 
-本次通过 `UV_NO_CACHE=1 UV_MANAGED_PYTHON=1` 运行下列 `uv` 命令。默认缓存目录曾触发沙箱权限错误，禁用缓存后复跑成功。
+§3 基线验收通过 `UV_NO_CACHE=1 UV_MANAGED_PYTHON=1` 运行下列 `uv` 命令。默认缓存目录曾触发沙箱权限错误，禁用缓存后复跑成功。
 
 | 命令 | 实际结果 |
 | --- | --- |
@@ -36,11 +36,29 @@
 | `uv run --locked pytest -q` | 9 通过，0 失败 |
 | `docker info --format '{{.ServerVersion}}'` | 当前沙箱无法访问 daemon socket，Docker 服务状态未核实 |
 
-## §4 及后续 · 待实现
+## §4.1 最小缺失定义样例与样例仓库 · 已验收
 
-- `benchmarks/fixtures/` 尚无实际故障样例。`scripts/materialize_case.py`、快照模块、容器 runner 和容器内 pytest 入口仍是占位文件。
-- 授权快照、真实 pytest 执行、证据和报告、模型调查、复测和日志导入、API、Worker、评测及 GitHub Actions 工作流均待实现。现有测试仅验证已实现的 CLI 和项目注册。Docker 集成与端到端验收尚未运行。
+- [`benchmarks/fixtures/missing_definition/`](benchmarks/fixtures/missing_definition) 提供订单路由、当前及旧版服务模块和一条故意失败的测试。
+- [`scripts/materialize_case.py`](scripts/materialize_case.py) 将已登记的文件复制到独立临时目录，用命令级身份创建本地 Git 提交，并输出仓库路径。Git 或文件操作失败时尝试清理半成品。
+- [`tests/integration/test_materialize_case.py`](tests/integration/test_materialize_case.py) 覆盖提交和故障复现、调用环境隔离、未知案例、路径片段、Git 缺失和模板链接。
+- 学习记录见 [4.1 最小缺失定义样例陪读](docs/learning/04-1-missing-definition-fixture.md)。
+
+| 验收 | 实际结果 |
+| --- | --- |
+| `uv run --locked ruff check .` | 通过 |
+| `uv run --locked ruff format --check .` | 39 个文件符合格式 |
+| `uv run --locked pytest -q` | 14 通过，0 失败 |
+| `uv run --locked pytest -q --collect-only` | 收集 14 项项目测试，样例测试由集成测试显式启动的子进程运行 |
+| `python scripts/materialize_case.py missing_definition` 和 `git -C "$sample_repo" rev-parse HEAD` | 生成独立仓库，能够读取完整 Commit SHA |
+| 在样例目录运行 `python -B -m pytest -q -p no:cacheprovider tests/test_orders.py` | 预期的 1 项失败，退出码 1。失败 nodeid 为 `tests/test_orders.py::test_post_order_creates_order`，traceback 指向 `order_demo/routes.py:8` 的 `AttributeError`。样例工作区干净。 |
+
+验收使用 uv 管理的 Python 3.12，`uv` 命令通过 `UV_NO_CACHE=1 UV_MANAGED_PYTHON=1` 运行。手动样例验收使用同一解释器。Docker 沙箱与 CI-Doctor 的诊断调用链仍待验证。
+
+## §4.1 授权快照及后续 · 待实现
+
+- 授权范围、测试目标、Commit SHA 文件读取、快照清单与快照 ID 待实现。
+- 容器 runner、诊断入口执行 pytest、证据和报告、模型调查、复测和日志导入、API、Worker、评测及 GitHub Actions 工作流均待实现。
 
 ## 下一开发子阶段
 
-获得维护者确认后，按 [实施指南 §4.1](docs/IMPLEMENTATION_GUIDE.md#41-做最小样例和授权快照) 实现 `missing_definition` 最小样例及 `scripts/materialize_case.py`。验收时从模板生成独立 Git 仓库和本地提交，单独运行样例 pytest，核对失败位置和预期 traceback，并确认常规测试仍通过。随后等待确认，再实现基于 Commit SHA 的授权快照与清单。
+获得维护者确认后，按 [实施指南 §4.1](docs/IMPLEMENTATION_GUIDE.md#41-做最小样例和授权快照) 实现基于已提交版本的授权快照。以本阶段生成的样例提交为输入，验证授权文件读取、越界与敏感文件排除、快照清单与 ID，以及样例原工作树变化后的快照一致性。
